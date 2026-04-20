@@ -1089,9 +1089,11 @@
             },
             hasVoted(voteId, userId, ip) {
                 const records = this.getVoteRecords();
+                // 对于已登录用户，只检查 userId，不检查 IP
+                // 这样同一浏览器的不同用户可以分别投票
                 return records.some(r => 
                     r.voteId === voteId && 
-                    (r.userId === userId || r.ip === ip)
+                    r.userId === userId
                 );
             },
             getUserVotes(userId) {
@@ -1958,10 +1960,14 @@
                 showAuthPage();
             }
 
-            // 添加一些演示数据（如果没有任何数据）
-            if (Storage.getUsers().length === 0) {
+            // 添加一些演示数据
+            // 检查是否有管理员用户
+            let adminUser = Storage.getUsers().find(u => u.role === 'admin');
+            
+            // 如果没有管理员用户，创建演示用户
+            if (!adminUser) {
                 // 创建一个演示管理员
-                const adminUser = {
+                adminUser = {
                     id: generateId(),
                     username: 'admin',
                     password: 'admin123',
@@ -1978,72 +1984,72 @@
                     role: 'user',
                     createdAt: new Date().toISOString()
                 });
+            }
 
-                // 添加示例投票（如果没有投票）
-                if (Storage.getVotes().length === 0) {
-                    // 示例投票1：单选投票
-                    const vote1 = {
-                        id: generateId(),
-                        title: '您最喜欢的编程语言是什么？',
-                        description: '请选择您最喜欢的编程语言，这将帮助我们了解社区的技术偏好。',
-                        type: 'single',
-                        maxSelect: 1,
-                        deadline: null,
-                        options: [
-                            { id: 'opt_1', text: 'JavaScript - 前端开发之王', votes: 15 },
-                            { id: 'opt_2', text: 'Python - 简单而强大', votes: 12 },
-                            { id: 'opt_3', text: 'Java - 企业级首选', votes: 8 },
-                            { id: 'opt_4', text: 'TypeScript - 类型安全的JavaScript', votes: 10 },
-                            { id: 'opt_5', text: 'Go - 并发编程利器', votes: 6 }
-                        ],
-                        createdBy: adminUser.id,
-                        createdAt: new Date(Date.now() - 86400000).toISOString()
-                    };
-                    Storage.addVote(vote1);
+            // 独立检查是否有投票（无论是否有用户数据）
+            if (Storage.getVotes().length === 0 && adminUser) {
+                // 示例投票1：单选投票
+                const vote1 = {
+                    id: generateId(),
+                    title: '您最喜欢的编程语言是什么？',
+                    description: '请选择您最喜欢的编程语言，这将帮助我们了解社区的技术偏好。',
+                    type: 'single',
+                    maxSelect: 1,
+                    deadline: null,
+                    options: [
+                        { id: 'opt_1', text: 'JavaScript - 前端开发之王', votes: 15 },
+                        { id: 'opt_2', text: 'Python - 简单而强大', votes: 12 },
+                        { id: 'opt_3', text: 'Java - 企业级首选', votes: 8 },
+                        { id: 'opt_4', text: 'TypeScript - 类型安全的JavaScript', votes: 10 },
+                        { id: 'opt_5', text: 'Go - 并发编程利器', votes: 6 }
+                    ],
+                    createdBy: adminUser.id,
+                    createdAt: new Date(Date.now() - 86400000).toISOString()
+                };
+                Storage.addVote(vote1);
 
-                    // 示例投票2：多选投票
-                    const tomorrow = new Date();
-                    tomorrow.setDate(tomorrow.getDate() + 7);
-                    
-                    const vote2 = {
-                        id: generateId(),
-                        title: '您在项目中使用哪些前端框架？（可多选）',
-                        description: '请选择您在实际项目中使用过的前端框架，最多可以选择3个。',
-                        type: 'multiple',
-                        maxSelect: 3,
-                        deadline: tomorrow.toISOString(),
-                        options: [
-                            { id: 'opt_1', text: 'React - Facebook出品的声明式框架', votes: 20 },
-                            { id: 'opt_2', text: 'Vue.js - 渐进式JavaScript框架', votes: 18 },
-                            { id: 'opt_3', text: 'Angular - Google的企业级框架', votes: 10 },
-                            { id: 'opt_4', text: 'Svelte - 编译时框架', votes: 5 },
-                            { id: 'opt_5', text: 'Next.js - React的全栈框架', votes: 12 },
-                            { id: 'opt_6', text: 'Nuxt.js - Vue的全栈框架', votes: 8 }
-                        ],
-                        createdBy: adminUser.id,
-                        createdAt: new Date(Date.now() - 172800000).toISOString()
-                    };
-                    Storage.addVote(vote2);
+                // 示例投票2：多选投票
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 7);
+                
+                const vote2 = {
+                    id: generateId(),
+                    title: '您在项目中使用哪些前端框架？（可多选）',
+                    description: '请选择您在实际项目中使用过的前端框架，最多可以选择3个。',
+                    type: 'multiple',
+                    maxSelect: 3,
+                    deadline: tomorrow.toISOString(),
+                    options: [
+                        { id: 'opt_1', text: 'React - Facebook出品的声明式框架', votes: 20 },
+                        { id: 'opt_2', text: 'Vue.js - 渐进式JavaScript框架', votes: 18 },
+                        { id: 'opt_3', text: 'Angular - Google的企业级框架', votes: 10 },
+                        { id: 'opt_4', text: 'Svelte - 编译时框架', votes: 5 },
+                        { id: 'opt_5', text: 'Next.js - React的全栈框架', votes: 12 },
+                        { id: 'opt_6', text: 'Nuxt.js - Vue的全栈框架', votes: 8 }
+                    ],
+                    createdBy: adminUser.id,
+                    createdAt: new Date(Date.now() - 172800000).toISOString()
+                };
+                Storage.addVote(vote2);
 
-                    // 示例投票3：已结束的投票
-                    const vote3 = {
-                        id: generateId(),
-                        title: '2024年最佳开发工具评选',
-                        description: '这是一个已结束的投票，用于展示结果查看功能。',
-                        type: 'single',
-                        maxSelect: 1,
-                        deadline: new Date(Date.now() - 86400000).toISOString(),
-                        options: [
-                            { id: 'opt_1', text: 'VS Code - 最流行的代码编辑器', votes: 35 },
-                            { id: 'opt_2', text: 'WebStorm - JetBrains的JavaScript IDE', votes: 15 },
-                            { id: 'opt_3', text: 'Sublime Text - 轻量级编辑器', votes: 8 },
-                            { id: 'opt_4', text: 'Vim - 经典的终端编辑器', votes: 12 }
-                        ],
-                        createdBy: adminUser.id,
-                        createdAt: new Date(Date.now() - 604800000).toISOString()
-                    };
-                    Storage.addVote(vote3);
-                }
+                // 示例投票3：已结束的投票
+                const vote3 = {
+                    id: generateId(),
+                    title: '2024年最佳开发工具评选',
+                    description: '这是一个已结束的投票，用于展示结果查看功能。',
+                    type: 'single',
+                    maxSelect: 1,
+                    deadline: new Date(Date.now() - 86400000).toISOString(),
+                    options: [
+                        { id: 'opt_1', text: 'VS Code - 最流行的代码编辑器', votes: 35 },
+                        { id: 'opt_2', text: 'WebStorm - JetBrains的JavaScript IDE', votes: 15 },
+                        { id: 'opt_3', text: 'Sublime Text - 轻量级编辑器', votes: 8 },
+                        { id: 'opt_4', text: 'Vim - 经典的终端编辑器', votes: 12 }
+                    ],
+                    createdBy: adminUser.id,
+                    createdAt: new Date(Date.now() - 604800000).toISOString()
+                };
+                Storage.addVote(vote3);
             }
         };
 
